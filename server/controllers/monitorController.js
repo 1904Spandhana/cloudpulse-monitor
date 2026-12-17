@@ -17,6 +17,20 @@ const getMonitors = async (req, res) => {
 const createMonitor = async (req, res) => {
   try {
     const { name, url, interval, latencyThreshold } = req.body;
+
+    // Validate required fields
+    if (!name || typeof name !== 'string') {
+      return res.status(400).json({ error: 'Name is required' });
+    }
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ error: 'URL is required' });
+    }
+    try {
+      new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'URL must be a valid URL string' });
+    }
+
     const monitor = await Monitor.create({
       name,
       url,
@@ -98,6 +112,16 @@ const triggerPing = async (req, res) => {
   try {
     const monitor = await Monitor.findById(req.params.id);
     if (!monitor) return res.status(404).json({ error: 'Monitor not found' });
+
+    // Validate monitor has a usable URL before pinging
+    if (!monitor.url || typeof monitor.url !== 'string') {
+      return res.status(400).json({ error: 'Monitor URL is missing' });
+    }
+    try {
+      new URL(monitor.url);
+    } catch {
+      return res.status(400).json({ error: 'Monitor URL is invalid' });
+    }
 
     const log = await pingMonitor(monitor);
     res.json({ monitor, log });
